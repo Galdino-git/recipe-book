@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+group = 'expo.modules.mesaocr'
+version = '1.0.0'
+android {
+  namespace 'expo.modules.mesaocr'
+  defaultConfig { consumerProguardFiles 'consumer-rules.pro' }
+}
+dependencies {
+  implementation 'androidx.credentials:credentials:1.5.0'
+  implementation 'androidx.credentials:credentials-play-services-auth:1.5.0'
+  implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

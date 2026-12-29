@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Chez Nous",
+    "icon": "./assets/chez-1024.png",
+    "slug": "a-mesa",
+    "version": "2.9.0",
+    "scheme": "amesafamilia",
+    "orientation": "default",
+    "ios": {
+      "bundleIdentifier": "com.cadernofamiliar.amesa",
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.cadernofamiliar.amesa",
+      "versionCode": 15,
+      "blockedPermissions": ["android.permission.SYSTEM_ALERT_WINDOW"]
+    },
+    "web": { "bundler": "metro" },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Escolha imagens das suas receitas.",
+          "cameraPermission": "Fotografe suas receitas.",
+          "microphonePermission": false
+        }
+      ]
+    ]
+  }
+}

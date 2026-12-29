@@ -1,0 +1,43 @@
+{
+  "version": "2.9.0",
+  "dependencies": {
+    "@expo/metro-runtime": "~58.0.19",
+    "@expo/vector-icons": "^15.0.2",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "~58.1.5",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.18",
+    "expo-font": "~58.0.12",
+    "expo-image-picker": "~58.0.10",
+    "expo-linear-gradient": "~58.0.4",
+    "expo-sharing": "~58.0.25",
+    "expo-status-bar": "~58.0.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-web": "~0.21.4"
+  },
+  "main": "index.js",
+  "name": "a-mesa",
+  "scripts": {
+    "start": "expo start",
+    "export": "expo export -p web && node cache.cjs && node portatil.cjs",
+    "web": "expo start --web",
+    "test": "node cloud/test.mjs && node teste-protecao.cjs",
+    "build:web": "expo export -p web --output-dir dist-next && node cache.cjs dist-next",
+    "test:ui": "node cloud/test-ui.mjs",
+    "build:worker": "esbuild cloud/worker.mjs --bundle --format=esm --platform=browser --external:cloudflare:sockets --minify --outfile=dist-next-check.mjs"
+  },
+  "devDependencies": {
+    "@simplewebauthn/browser": "^14.2.0",
+    "@simplewebauthn/server": "^14.2.1",
+    "@tesseract.js-data/por": "latest",
+    "esbuild": "^0.28.2",
+    "playwright": "latest",
+    "prettier": "latest",
+    "qrcode": "^1.5.4",
+    "tesseract.js": "6.0.1"
+  },
+  "private": true
+}
