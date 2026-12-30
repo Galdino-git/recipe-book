@@ -14,7 +14,7 @@ const ip = privateHost
 if (!ip) throw Error("Conecte-se à rede doméstica 192.168.x.x.");
 const port = Number(process.env.MESA_PORT || 8787);
 const hosted = !process.env.MESA_DATA && process.env.MESA_LOCAL_ONLY !== "1";
-const url = hosted ? "https://a-mesa-familia.discord-scheduler.workers.dev/" : privateHost
+const url = hosted ? "https://chez-nous.discord-scheduler.workers.dev/" : privateHost
     ? "https://" + privateHost + "/"
     : "http://" + ip + ":" + port + "/",
   root = path.resolve(__dirname, process.env.MESA_DIST || "dist");

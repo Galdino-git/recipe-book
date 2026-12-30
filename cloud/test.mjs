@@ -713,7 +713,7 @@ console.log("OK • cinco cozinhas e saldo individual independente das trocas");
   const boundary = raw.match(/multipart\/alternative; boundary="([^"]+)"/)[1];
   assert.match(
     raw,
-    /Message-ID: <[\w-]+@a-mesa-familia\.discord-scheduler\.workers\.dev>/,
+    /Message-ID: <[\w-]+@chez-nous\.discord-scheduler\.workers\.dev>/,
   );
   const parts = raw.split("--" + boundary);
   assert.equal(parts.length, 4);
@@ -810,3 +810,22 @@ console.log("OK • cinco cozinhas e saldo individual independente das trocas");
     "OK • publicação autenticada, pacote incompleto, integridade, ativação e bloqueio de versão antiga",
   );
 }
+
+for (const host of [
+  "chez-nous.discord-scheduler.workers.dev",
+  "a-mesa-familia.discord-scheduler.workers.dev",
+]) {
+  const response = await worker.fetch(
+    new Request("https://" + host + "/api/account", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "cf-connecting-ip": "192.0.2.1",
+      },
+      body: JSON.stringify({ op: "options" }),
+    }),
+    env,
+  );
+  assert.equal((await response.json()).rpId, host);
+}
+console.log("OK • biometria nos dois endereços");

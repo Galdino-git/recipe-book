@@ -8,7 +8,7 @@ $env:ANDROID_SDK_ROOT=$env:ANDROID_HOME
 $env:Path="$env:JAVA_HOME\bin;$env:Path"
 $env:CI='1'
 $env:EXPO_NO_TELEMETRY='1'
-$env:EXPO_PUBLIC_MESA_URL='https://a-mesa-familia.discord-scheduler.workers.dev'
+$env:EXPO_PUBLIC_MESA_URL='https://chez-nous.discord-scheduler.workers.dev'
 $project=$PSScriptRoot
 $build=Join-Path $env:TEMP ('mesa-apk-'+[Guid]::NewGuid().ToString('N').Substring(0,7))
 if(!(Test-Path "$env:LOCALAPPDATA\AMesa\assinatura\mesa-teste.p12")){throw 'Recupere a chave da versão anterior antes de compilar.'}

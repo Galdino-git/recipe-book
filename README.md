@@ -1,5 +1,7 @@
 # Chez Nous
 
+[Abrir o Chez Nous](https://chez-nous.discord-scheduler.workers.dev/) · [Instalar ou atualizar](https://chez-nous.discord-scheduler.workers.dev/instalar)
+
 **Um livro de receitas para guardar a letra de quem ensinou e cozinhar em família.** O Chez Nous transforma páginas de caderno em receitas editáveis. Cada pessoa mantém um livro pessoal e escolhe quais receitas compartilhar com suas cozinhas.
 
 <p align="center">
@@ -61,3 +63,5 @@ O [fluxo de produção](.github/workflows/main.yml) roda a cada atualização da
 3. O pipeline envia os arquivos para uma versão separada, confere as partes do APK e atualiza o Worker preservando os vínculos. A troca do site e do link de instalação usa um único registro do D1. Depois da ativação, a automação confere o HTML e o hash do download público.
 
 Os segredos de assinatura e de envio ficam no ambiente `production`, restrito à `main`. A edição do Worker exige `CLOUDFLARE_API_TOKEN` com permissão de edição de scripts. Na ausência do token, só é possível atualizar o site e o APK se o Worker compilado já corresponder ao publicado. Migrações do banco exigem revisão separada. Para restaurar uma versão anterior, reverta a mudança na `main` e gere uma atualização com código Android maior.
+
+O endereço público usa [um Worker de entrada](cloud/chez-nous.mjs) com o vínculo de serviço `APP` apontando para `a-mesa-familia`. O pipeline atualiza o serviço compartilhado. O endereço anterior permanece ativo para sessões existentes, dados locais e chaves de acesso.

@@ -6,7 +6,13 @@ export const server =
       ? location.origin
       : ""
     : process.env.EXPO_PUBLIC_MESA_URL;
-const key = "chez-session:" + server;
+const legacy = "https://a-mesa-familia.discord-scheduler.workers.dev";
+const primary = "https://chez-nous.discord-scheduler.workers.dev";
+export const shareOrigin = server === legacy ? primary : server;
+// Android updates reuse the same session and passkey namespace.
+export const accountOrigin =
+  Platform.OS === "android" && server === primary ? legacy : server;
+const key = "chez-session:" + accountOrigin;
 export const session = {
   read: async () => JSON.parse(await AsyncStorage.getItem(key)),
   write: (user) =>
@@ -35,7 +41,11 @@ export async function call(action, data = {}, token = "") {
               : 15000,
   );
   try {
-    const res = await fetch(server + "/api/" + action, {
+    const endpoint =
+      action === "account" && ["options", "verify"].includes(data.op)
+        ? accountOrigin
+        : server;
+    const res = await fetch(endpoint + "/api/" + action, {
       method: "POST",
       redirect: "error",
       headers: {

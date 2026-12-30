@@ -33,7 +33,7 @@ import {
   restore,
   previous,
 } from "./device";
-import { session, call, payload, server } from "./online";
+import { session, call, payload, shareOrigin, accountOrigin } from "./online";
 import { downloadRecipe } from "./offline";
 import { suggestions } from "./suggest";
 const ink = "#312c24",
@@ -3149,7 +3149,7 @@ function Kitchens({
                   <InviteActions
                     kind="kitchen"
                     id={item.digest}
-                    url={server + "/convite#" + item.code}
+                    url={shareOrigin + "/convite#" + item.code}
                     code={item.code}
                     busy={busy}
                     api={(action, data) => call(action, data, user.token)}
@@ -3174,7 +3174,7 @@ function Kitchens({
     </>
   );
 }
-const accessKey = "chez:quick-access:" + server;
+const accessKey = "chez:quick-access:" + accountOrigin;
 async function preferences() {
   try {
     return JSON.parse(await AsyncStorage.getItem(accessKey)) || {};

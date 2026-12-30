@@ -9,7 +9,8 @@ import {
   sendMail,
   validRecipient,
 } from "./recovery-mail.mjs";
-const domain = "a-mesa-familia.discord-scheduler.workers.dev";
+const domain = "chez-nous.discord-scheduler.workers.dev";
+const legacyDomain = "a-mesa-familia.discord-scheduler.workers.dev";
 const androidOrigin =
   "android:apk-key-hash:QEi2gByh-uz8qSwhgjRkVgGjwCOH3Fx-RuG4r3XZO8Y";
 function base64url(bytes) {
@@ -50,6 +51,8 @@ async function passwordKey(env, password, salt) {
 }
 async function account(req, env, { get, sql, all, db, credential }, user, ctx) {
   const x = await req.json();
+  const rpDomain =
+    new URL(req.url).hostname === legacyDomain ? legacyDomain : domain;
   const op = x.op,
     now = Date.now(),
     login = String(x.login || "")
@@ -375,7 +378,7 @@ async function account(req, env, { get, sql, all, db, credential }, user, ctx) {
     ]);
     if (!register)
       return {
-        rpId: domain,
+        rpId: rpDomain,
         challenge,
         userVerification: "required",
         timeout: 120000,
@@ -383,7 +386,7 @@ async function account(req, env, { get, sql, all, db, credential }, user, ctx) {
     const old = await all("SELECT id FROM passkeys WHERE person=?", user.id);
     return {
       challenge,
-      rp: { id: domain, name: "Chez Nous" },
+      rp: { id: rpDomain, name: "Chez Nous" },
       user: {
         id: base64url(encoder.encode(user.id)),
         name: user.login,
@@ -416,8 +419,8 @@ async function account(req, env, { get, sql, all, db, credential }, user, ctx) {
     const args = {
       response: x.response,
       expectedChallenge: x.challenge,
-      expectedOrigin: ["https://" + domain, androidOrigin],
-      expectedRPID: domain,
+      expectedOrigin: ["https://" + rpDomain, androidOrigin],
+      expectedRPID: rpDomain,
       requireUserVerification: true,
     };
     if (ch.person) {
@@ -2065,8 +2068,7 @@ async function kitchen(x, user, { get, all, sql, db, put, read, env }) {
     return {
       code,
       digest,
-      link:
-        "https://a-mesa-familia.discord-scheduler.workers.dev/convite#" + code,
+      link: "https://" + domain + "/convite#" + code,
     };
   }
   if (op === "revoke") {

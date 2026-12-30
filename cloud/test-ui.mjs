@@ -52,7 +52,7 @@ const testTransport = () => ({
 });
 const screenshots = mkdtempSync(join(tmpdir(), "chez-ui-"));
 console.log(screenshots);
-const base = "https://a-mesa-familia.discord-scheduler.workers.dev";
+const base = "https://chez-nous.discord-scheduler.workers.dev";
 const b = await chromium.launch(process.platform === "win32" ? { channel: "msedge" } : {});
 let p;
 try {
