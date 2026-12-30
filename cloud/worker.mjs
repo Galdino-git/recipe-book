@@ -1,3 +1,4 @@
+import { current, publish } from "./release.mjs";
 import {
   verifyRegistrationResponse,
   verifyAuthenticationResponse,
@@ -474,7 +475,7 @@ async function account(req, env, { get, sql, all, db, credential }, user, ctx) {
   }
   check(false);
 }
-function invitation(headers, signup = false) {
+function invitation(headers, signup = false, version = "2.9.0") {
   const nonce = crypto.randomUUID();
   return new Response(
     `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
@@ -493,7 +494,7 @@ footer{font-size:14px;color:#68594e}#choices:not([hidden]){display:flex;flex-dir
 <p id="status" role="status">Conferindo seu convite…</p>
 <div id="choices" hidden>
 <section id="android"><h2>Android</h2><p>Instale o APK. Depois, volte a esta página e toque em <b>Abrir no aplicativo</b> para entrar com o convite.</p>
-<a href="/Chez-Nous-2.9.0.apk" download>Baixar APK · 2.9.0</a>
+<a href="/Chez-Nous-${version}.apk" download>Baixar APK · ${version}</a>
 <a id="open">Abrir no aplicativo</a></section>
 <section id="web"><h2>iPhone e navegador</h2><p>Abra o livro no Safari. Para criar um atalho, use Compartilhar → Adicionar à Tela de Início.</p><a id="book">${signup ? "Criar minha conta" : "Abrir o livro"}</a></section>
 </div><footer id="help" hidden>${signup ? "O acesso a cada cozinha é feito por outro convite." : "Este convite é para quem já tem uma conta."}</footer>
@@ -606,11 +607,12 @@ async function site(req, env, headers) {
   const url = new URL(req.url);
   const { pathname } = url;
   const db = env.DB;
+  if (pathname === "/_publish") return publish(req, env);
   if (pathname === "/cadastro" && req.method === "GET")
-    return invitation(headers, true);
+    return invitation(headers, true, (await current(db))?.version);
   if (pathname === "/convite")
     return req.method === "GET"
-      ? invitation(headers)
+      ? invitation(headers, false, (await current(db))?.version)
       : redeem(req, env, headers);
   check(req.method === "GET", 404);
   if (pathname === "/.well-known/assetlinks.json")
@@ -633,6 +635,7 @@ async function site(req, env, headers) {
       { headers },
     );
   if (pathname === "/instalar" || pathname === "/instalar/") {
+    const version = (await current(db))?.version ?? "2.9.0";
     return new Response(
       `<!doctype html><html lang="pt-BR"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -648,7 +651,7 @@ section+section a{background:#345641}footer{color:#685a51;font-size:14px}
 </style>
 <main><small>CADERNO DE RECEITAS</small><img src="/chez-180.png" alt="" width="64" height="64" style="border-radius:17px;display:block;margin-top:12px"><h1>Chez Nous</h1><p>Escolha como abrir seu livro de receitas.</p>
 <section><h2>Android</h2><p>Abra o arquivo baixado e toque em Instalar ou Atualizar. Se já usa o app, mantenha a versão anterior instalada até concluir a atualização.</p>
-<a href="/Chez-Nous-2.9.0.apk" download>Baixar APK · 2.9.0 · 37 MB</a></section>
+<a href="/Chez-Nous-${version}.apk" download>Baixar APK · ${version}</a></section>
 <section><h2>iPhone e navegador</h2><p>Para ter um atalho no iPhone, abra o livro no Safari e toque em Compartilhar → Adicionar à Tela de Início.</p>
 <a href="/inicio">Abrir o livro</a></section>
 <footer>Para criar uma conta, use o convite de cadastro do administrador. O convite de cozinha é separado.</footer></main></html>`,
@@ -663,23 +666,27 @@ section+section a{background:#345641}footer{color:#685a51;font-size:14px}
       },
     );
   }
-  if (
-    pathname === "/Chez-Nous-2.8.0.apk" ||
-    pathname === "/Chez-Nous-2.9.0.apk"
-  ) {
+  if (/^\/Chez-Nous-[0-9.]+\.apk$/.test(pathname)) {
+    const live = await current(db);
+    const release = [live, live?.previous].find(
+      (x) => x && pathname === "/Chez-Nous-" + x.version + ".apk",
+    );
+    check(release || pathname === "/Chez-Nous-2.9.0.apk", 404);
     const previous = pathname === "/Chez-Nous-2.8.0.apk";
-    const version = previous ? "2.8.0" : "2.9.0";
+    const version = release?.version ?? (previous ? "2.8.0" : "2.9.0");
     const parts = await Promise.all(
-      [0, 1].map((i) => env.APK.get(version + "-release-" + i, "stream")),
+      Array.from({ length: release?.parts ?? 2 }, (_, i) =>
+        env.APK.get((release?.id ?? version + "-release") + "-" + i, "stream"),
+      ),
     );
     check(parts.every(Boolean), 503, "Download temporariamente indisponível.");
     const { readable, writable } = new FixedLengthStream(
-      previous ? 36997999 : 37014595,
+      release?.size ?? (previous ? 36997999 : 37014595),
     );
-    parts[0]
-      .pipeTo(writable, { preventClose: true })
-      .then(() => parts[1].pipeTo(writable))
-      .catch(() => writable.abort().catch(() => {}));
+    (async () => {
+      for (const [i, part] of parts.entries())
+        await part.pipeTo(writable, { preventClose: i < parts.length - 1 });
+    })().catch(() => writable.abort().catch(() => {}));
     return new Response(readable, {
       headers: {
         ...headers,
@@ -695,7 +702,7 @@ section+section a{background:#345641}footer{color:#685a51;font-size:14px}
       "SELECT body,mime FROM site_assets WHERE version=? AND path=? ORDER BY n",
     )
     .bind(
-      "2.8.0",
+      (await current(db))?.id ?? "2.8.0",
       ["/inicio", "/participar", "/entrar"].includes(pathname) ? "/" : pathname,
     )
     .all();
