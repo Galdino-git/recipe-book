@@ -31,44 +31,53 @@ async function latest() {
   if (head.sha !== e.GITHUB_SHA)
     throw Error("A main avançou. A execução mais nova publicará.");
 }
-if (!e.PUBLISH_KEY || !e.CF_TOKEN || !e.CF_ACCOUNT)
+if (!e.PUBLISH_KEY || !e.CF_ACCOUNT)
   throw Error("Credenciais de produção incompletas");
 await latest();
-const worker =
-  "https://api.cloudflare.com/client/v4/accounts/" +
-  e.CF_ACCOUNT +
-  "/workers/scripts/a-mesa-familia";
-const auth = { authorization: "Bearer " + e.CF_TOKEN };
-const { result: s } = await (
-  await request(worker + "/settings", { headers: auth })
-).json();
-for (const name of [
-  "APK",
-  "DB",
-  "GMAIL_APP_PASSWORD",
-  "PASSWORD_PEPPER",
-  "KEY_WRAP",
-  "PUBLISH_HASH",
-])
-  if (!s.bindings.some((b) => b.name === name))
-    throw Error("Falta vínculo " + name);
-const form = new FormData();
-form.append(
-  "metadata",
-  JSON.stringify({
-    main_module: "worker.mjs",
-    compatibility_date: s.compatibility_date,
-    compatibility_flags: s.compatibility_flags,
-    bindings: s.bindings.map(({ name }) => ({ name, type: "inherit" })),
-  }),
-);
-form.append(
-  "worker.mjs",
-  new Blob([read("dist-next-check.mjs")], {
-    type: "application/javascript+module",
-  }),
-  "worker.mjs",
-);
+const workerSha = sha(read("dist-next-check.mjs"));
+async function deployWorker() {
+  const worker =
+    "https://api.cloudflare.com/client/v4/accounts/" +
+    e.CF_ACCOUNT +
+    "/workers/scripts/a-mesa-familia";
+  const auth = { authorization: "Bearer " + e.CF_TOKEN };
+  const { result: s } = await (
+    await request(worker + "/settings", { headers: auth })
+  ).json();
+  for (const name of [
+    "APK",
+    "DB",
+    "GMAIL_APP_PASSWORD",
+    "PASSWORD_PEPPER",
+    "KEY_WRAP",
+    "PUBLISH_HASH",
+  ])
+    if (!s.bindings.some((b) => b.name === name))
+      throw Error("Falta vínculo " + name);
+  const form = new FormData();
+  form.append(
+    "metadata",
+    JSON.stringify({
+      main_module: "worker.mjs",
+      compatibility_date: s.compatibility_date,
+      compatibility_flags: s.compatibility_flags,
+      bindings: [
+        ...s.bindings
+          .filter((b) => b.name !== "WORKER_SHA")
+          .map(({ name }) => ({ name, type: "inherit" })),
+        { name: "WORKER_SHA", type: "plain_text", text: workerSha },
+      ],
+    }),
+  );
+  form.append(
+    "worker.mjs",
+    new Blob([read("dist-next-check.mjs")], {
+      type: "application/javascript+module",
+    }),
+    "worker.mjs",
+  );
+  await request(worker, { method: "PUT", headers: auth, body: form });
+}
 const post = (operation, body, headers = {}) =>
   request(base + "/_publish", {
     method: "POST",
@@ -80,7 +89,10 @@ const post = (operation, body, headers = {}) =>
     },
     body,
   });
-const live = await (await post("status")).json();
+const status = await post("status");
+const live = await status.json();
+if (!e.CF_TOKEN && status.headers.get("x-worker-sha") !== workerSha)
+  throw Error("Worker alterado. Configure CLOUDFLARE_API_TOKEN para publicar.");
 if (live?.code >= code)
   throw Error("Versão já publicada. Inicie uma nova execução.");
 const apk = read("release.apk"),
@@ -143,8 +155,10 @@ for (const file of readdirSync("dist-next", {
 }
 console.log("Site preparado");
 await latest();
-await request(worker, { method: "PUT", headers: auth, body: form });
-await sleep(8000);
+if (e.CF_TOKEN) {
+  await deployWorker();
+  await sleep(8000);
+} else console.log("Worker já atualizado e conferido");
 await post("activate", JSON.stringify(m));
 const path = "/Chez-Nous-" + m.version + ".apk";
 for (const url of ["/instalar", "/cadastro", "/convite"])

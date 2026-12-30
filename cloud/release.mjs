@@ -28,7 +28,10 @@ export async function publish(req, env) {
   if (!/^ci-\d{1,10}-\d{1,6}$/.test(id)) return fail();
   const live = await current(db);
   const op = req.headers.get("operation");
-  if (op === "status") return Response.json(live);
+  if (op === "status")
+    return Response.json(live, {
+      headers: { "x-worker-sha": env.WORKER_SHA || "" },
+    });
   if (Number(id.split("-")[1]) <= (live?.code ?? 15)) return fail(409);
   const idx = Number(req.headers.get("part"));
   if (!Number.isInteger(idx) || idx < 0 || idx > 5) return fail();

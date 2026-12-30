@@ -671,7 +671,12 @@ section+section a{background:#345641}footer{color:#685a51;font-size:14px}
     const release = [live, live?.previous].find(
       (x) => x && pathname === "/Chez-Nous-" + x.version + ".apk",
     );
-    check(release || pathname === "/Chez-Nous-2.9.0.apk", 404);
+    check(
+      release ||
+        pathname === "/Chez-Nous-2.9.0.apk" ||
+        pathname === "/Chez-Nous-2.8.0.apk",
+      404,
+    );
     const previous = pathname === "/Chez-Nous-2.8.0.apk";
     const version = release?.version ?? (previous ? "2.8.0" : "2.9.0");
     const parts = await Promise.all(

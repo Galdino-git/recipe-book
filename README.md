@@ -51,3 +51,13 @@ O código é público. O serviço em produção exige convite. O repositório n�
 - Mantenha os segredos de e-mail, IA e proteção dos dados no servidor. Use uma assinatura Android própria. Os scripts de operação da instalação familiar permanecem privados.
 
 As fotos de demonstração são do [Unsplash](https://unsplash.com/license). Os arquivos do OCR local acompanham a [licença do Tesseract.js](public/ocr/LICENSE.md).
+
+## Publicação contínua
+
+O [fluxo de produção](.github/workflows/main.yml) roda a cada atualização da `main` e também pode ser iniciado manualmente em **Actions → Publicar Chez Nous**. As execuções são serializadas. Se a branch avançar, a versão mais recente terá prioridade.
+
+1. O GitHub Actions instala as dependências do lockfile, testa a API, compila o Worker, exporta o site e gera o APK.
+2. O APK recebe um código crescente baseado no número da execução. A assinatura e o identificador precisam corresponder ao aplicativo já instalado.
+3. O pipeline envia os arquivos para uma versão separada, confere as partes do APK e atualiza o Worker preservando os vínculos. A troca do site e do link de instalação usa um único registro do D1. Depois da ativação, a automação confere o HTML e o hash do download público.
+
+Os segredos de assinatura e de envio ficam no ambiente `production`, restrito à `main`. A edição do Worker exige `CLOUDFLARE_API_TOKEN` com permissão de edição de scripts. Na ausência do token, só é possível atualizar o site e o APK se o Worker compilado já corresponder ao publicado. Migrações do banco exigem revisão separada. Para restaurar uma versão anterior, reverta a mudança na `main` e gere uma atualização com código Android maior.

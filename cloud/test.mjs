@@ -735,3 +735,74 @@ console.log("OK • cinco cozinhas e saldo individual independente das trocas");
   assert.equal((await change()).status, 403);
   console.log("OK • envio simulado, privacidade, intervalo e uso único");
 }
+
+// Os testes de publicação não acessam a Cloudflare.
+{
+  const kv = new Map();
+  const env = {
+    DB,
+    PUBLISH_HASH: hash,
+    APK: {
+      put: async (k, b) => kv.set(k, b),
+      get: async (k, type) =>
+        kv.has(k)
+          ? type === "stream"
+            ? new Response(kv.get(k)).body
+            : kv.get(k)
+          : null,
+      delete: async (k) => kv.delete(k),
+    },
+  };
+  const send = (path, params) =>
+    worker.fetch(new Request("https://example.org/" + path, params), env);
+  const post = (operation, body, headers = {}) =>
+    send("_publish", {
+      method: "POST",
+      headers: {
+        authorization: token,
+        release: "ci-16-1",
+        operation,
+        ...headers,
+      },
+      body,
+    });
+  const activate = () =>
+    post(
+      "activate",
+      JSON.stringify({
+        id: "ci-16-1",
+        version: "2.9.0.16",
+        code: 16,
+        size: 50,
+        parts: 1,
+        rows: 2,
+      }),
+    );
+  assert.equal(
+    (await post("status", null, { authorization: "invalid" })).status,
+    403,
+  );
+  assert.equal((await activate()).status, 400);
+  assert.match(await (await send("instalar")).text(), /2\.9\.0\.apk/);
+  for (const path of ["/", "/sw.js"])
+    assert.equal(
+      (
+        await post(
+          "web",
+          JSON.stringify({ path, n: 0, body: "AA==", mime: "text/plain" }),
+        )
+      ).status,
+      204,
+    );
+  assert.equal((await activate()).status, 503);
+  assert.equal((await post("apk", token, { checksum: "invalid" })).status, 400);
+  assert.equal((await post("apk", token, { checksum: hash })).status, 204);
+  assert.equal(await (await post("check")).text(), hash);
+  assert.equal((await activate()).status, 204);
+  assert.equal((await activate()).status, 409);
+  for (const path of ["instalar", "cadastro", "convite"])
+    assert.match(await (await send(path)).text(), /2\.9\.0\.16\.apk/);
+  console.log(
+    "OK • publicação autenticada, pacote incompleto, integridade, ativação e bloqueio de versão antiga",
+  );
+}
