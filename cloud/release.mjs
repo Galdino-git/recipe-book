@@ -51,7 +51,7 @@ export async function publish(req, env) {
   } else if (op === "web") {
     const { path, n, body, mime } = await req.json();
     if (
-      !/^\/[\w./-]*$/.test(path) ||
+      !/^\/[\w@./-]*$/.test(path) ||
       !Number.isInteger(n) ||
       n < 0 ||
       n >= 50 ||

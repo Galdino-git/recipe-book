@@ -775,7 +775,7 @@ console.log("OK • cinco cozinhas e saldo individual independente das trocas");
         code: 16,
         size: 50,
         parts: 1,
-        rows: 2,
+        rows: 3,
       }),
     );
   assert.equal(
@@ -784,7 +784,11 @@ console.log("OK • cinco cozinhas e saldo individual independente das trocas");
   );
   assert.equal((await activate()).status, 400);
   assert.match(await (await send("instalar")).text(), /2\.9\.0\.apk/);
-  for (const path of ["/", "/sw.js"])
+  for (const path of [
+    "/",
+    "/sw.js",
+    "/assets/node_modules/@expo/vector-icons/Feather.ttf",
+  ])
     assert.equal(
       (
         await post(
